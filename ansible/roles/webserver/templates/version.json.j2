@@ -1,0 +1,7 @@
+{{ {
+  'host': inventory_hostname,
+  'release': webserver_release,
+  'environment': webserver_environment,
+  'availability_zone': placement.availability_zone | default('n/a'),
+  'instance_id': instance_id | default('n/a')
+} | to_nice_json }}

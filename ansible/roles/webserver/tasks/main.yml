@@ -40,6 +40,7 @@
     mode: "0644"
   loop:
     - index.html
+    - version.json
 
 - name: Deploy the stylesheet
   ansible.builtin.copy:
