@@ -1,0 +1,11 @@
+---
+# Fallbacks only. The real values live in ansible/group_vars/all.yml.
+webserver_release: v0.0.0
+webserver_site_title: Web Fleet
+webserver_owner_name: ""
+webserver_owner_links: []
+
+webserver_docroot: /var/www/fleet
+webserver_environment: unknown
+# false for containers, which have no systemd
+webserver_use_systemd: true
