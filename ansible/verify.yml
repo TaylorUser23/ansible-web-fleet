@@ -1,0 +1,21 @@
+---
+# Proves the deploy worked instead of assuming it did.
+#   ansible-playbook verify.yml -e lb_url=http://<alb-dns-name>
+
+- name: Check every server is serving the current release
+  hosts: web
+  gather_facts: false
+  tasks:
+    - name: Fetch version.json from each server
+      ansible.builtin.uri:
+        url: http://127.0.0.1/version.json
+        return_content: true
+      register: version
+
+    - name: Assert host and release are correct
+      ansible.builtin.assert:
+        that:
+          - version.json.host == inventory_hostname
+          - version.json.release == webserver_release
+        fail_msg: "{{ inventory_hostname }} is serving {{ version.json.release }}, expected {{ webserver_release }}"
+        success_msg: "{{ inventory_hostname }} OK ({{ version.json.release }})"
