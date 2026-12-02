@@ -35,6 +35,10 @@
       loop_control:
         label: "request {{ item + 1 }}"
       register: lb_hits
+      # ALB targets need ~20s of passing health checks right after a first deploy
+      until: lb_hits is succeeded
+      retries: 6
+      delay: 5
       when: lb_url is defined
 
     - name: Count which servers answered
