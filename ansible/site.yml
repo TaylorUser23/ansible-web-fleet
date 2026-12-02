@@ -20,5 +20,10 @@
 - name: Deploy the static site to the web fleet
   hosts: web
   become: true
+  # Rolling deploy: 2 of 8 servers at a time, so the load balancer always
+  # has healthy targets. If any server in a batch fails, the rollout stops
+  # instead of breaking the whole fleet.
+  serial: "25%"
+  max_fail_percentage: 0
   roles:
     - webserver
