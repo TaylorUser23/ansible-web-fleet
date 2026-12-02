@@ -1,0 +1,14 @@
+---
+# Reload, not restart: nginx swaps config without dropping open connections.
+- name: Reload nginx (systemd)
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded
+  when: webserver_use_systemd | bool
+  listen: Reload nginx
+
+- name: Reload nginx (no systemd)
+  ansible.builtin.command: nginx -s reload
+  changed_when: true
+  when: not (webserver_use_systemd | bool)
+  listen: Reload nginx
