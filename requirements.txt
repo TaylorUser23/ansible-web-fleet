@@ -1,0 +1,4 @@
+ansible>=10
+ansible-lint
+boto3
+botocore
