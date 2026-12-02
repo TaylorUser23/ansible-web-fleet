@@ -1,0 +1,3 @@
+---
+# Amazon Linux, RHEL, Rocky, Fedora
+webserver_nginx_user: nginx

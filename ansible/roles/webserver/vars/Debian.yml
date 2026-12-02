@@ -1,0 +1,3 @@
+---
+# Debian, Ubuntu
+webserver_nginx_user: www-data
