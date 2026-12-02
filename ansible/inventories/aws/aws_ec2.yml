@@ -1,0 +1,28 @@
+# Dynamic inventory: Ansible asks the EC2 API what exists instead of keeping
+# a hand-maintained host list. Rebuild the fleet and the inventory follows.
+# Needs: AWS credentials in your environment + `pip install boto3 botocore`
+plugin: amazon.aws.aws_ec2
+
+regions:
+  - us-east-1
+
+# Only this project's running instances, never anything else in the account
+filters:
+  tag:Project: ansible-web-fleet
+  instance-state-name: running
+
+# Inventory names come from the Name tag: web-01 ... web-08
+hostnames:
+  - tag:Name
+
+compose:
+  ansible_host: public_ip_address
+
+groups:
+  web: tags.Role == 'web'
+
+# Extra groups for free, e.g. az_us_east_1a / az_us_east_1b,
+# so you can target one AZ:  --limit az_us_east_1a
+keyed_groups:
+  - key: placement.availability_zone
+    prefix: az
