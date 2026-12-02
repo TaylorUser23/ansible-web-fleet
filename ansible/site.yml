@@ -1,0 +1,24 @@
+---
+# Deploys the same static site to every host in the "web" group.
+#   AWS:        ansible-playbook site.yml
+#   Local lab:  ansible-playbook -i inventories/local site.yml
+
+- name: Bootstrap Python on bare hosts
+  hosts: web
+  gather_facts: false
+  tasks:
+    # Bare container images ship without Python (needed by Ansible modules)
+    # and without iproute2 (needed to read the host's IP into facts).
+    - name: Install python3 and iproute2 if missing
+      ansible.builtin.raw: >-
+        (test -e /usr/bin/python3 && command -v ip >/dev/null) ||
+        (apt-get update -qq && apt-get install -y -qq python3 iproute2 >/dev/null && echo INSTALLED)
+      register: bootstrap
+      changed_when: "'INSTALLED' in bootstrap.stdout"
+      when: bootstrap_python | default(false)
+
+- name: Deploy the static site to the web fleet
+  hosts: web
+  become: true
+  roles:
+    - webserver
