@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- {{ ansible_managed }} -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ webserver_site_title }}</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <p class="eyebrow">{{ webserver_site_title }} &middot; {{ webserver_release }}</p>
+      <h1>One page. {{ groups['web'] | length }} servers.<br>Zero manual steps.</h1>
+      <p class="lede">
+        Every server in this fleet was configured by the same Ansible role and is
+        serving this exact page. Refresh and the load balancer will likely hand you
+        to a different one.
+      </p>
+    </header>
+
+    <section class="node" aria-label="Server that answered this request">
+      <div class="node-head">
+        <span class="dot" aria-hidden="true"></span>
+        <span>You were served by</span>
+      </div>
+      <p class="node-name">{{ inventory_hostname }}</p>
+      <dl class="facts">
+        <div><dt>Instance</dt><dd>{{ instance_id | default('container') }}</dd></div>
+        <div><dt>Availability zone</dt><dd>{{ placement.availability_zone | default(webserver_environment) }}</dd></div>
+        <div><dt>Private IP</dt><dd>{{ ansible_facts['default_ipv4']['address'] | default('n/a') }}</dd></div>
+        <div><dt>OS</dt><dd>{{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}</dd></div>
+        <div><dt>Release</dt><dd>{{ webserver_release }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="flow" aria-label="How this page got here">
+      <h2>How this page got here</h2>
+      <ol>
+        <li><strong>Terraform</strong> builds the VPC, security groups, {{ groups['web'] | length }} EC2 instances and an Application Load Balancer.</li>
+        <li><strong>Ansible</strong> finds the servers through the EC2 API (dynamic inventory), with no hand-kept host list.</li>
+        <li>The <strong>webserver role</strong> installs nginx, validates the config before it goes live, and templates this page.</li>
+        <li>Deploys <strong>roll out two servers at a time</strong> and stop on the first failure, so the site never goes fully down.</li>
+        <li>A <strong>verify playbook</strong> checks every server and counts which ones the load balancer actually uses.</li>
+      </ol>
+    </section>
+
+    <footer class="foot">
+{% if webserver_owner_name %}
+      <span>Built by {{ webserver_owner_name }}</span>
+{% endif %}
+{% for link in webserver_owner_links %}
+      <a href="{{ link.url }}">{{ link.label }}</a>
+{% endfor %}
+    </footer>
+  </main>
+</body>
+</html>
