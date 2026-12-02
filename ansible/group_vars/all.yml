@@ -1,7 +1,7 @@
 ---
 # The one file to edit to change the site. Bump the release, re-run
 # site.yml, and watch it roll across the fleet two servers at a time.
-webserver_release: v1.0.0
+webserver_release: v1.1.0
 webserver_site_title: Ansible Web Fleet
 webserver_owner_name: Taylor Wiley
 webserver_owner_links:
