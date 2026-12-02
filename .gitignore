@@ -9,6 +9,7 @@ crash.log
 
 # Ansible
 *.retry
+ansible/second-run.log
 
 # OS / editor
 .DS_Store

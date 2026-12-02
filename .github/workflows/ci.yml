@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: ansible-galaxy collection install -r ansible/requirements.yml
+      - name: ansible-lint (production profile)
+        working-directory: ansible
+        run: ansible-lint --profile production site.yml verify.yml roles/
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive terraform
+      - run: terraform -chdir=terraform init -backend=false
+      - run: terraform -chdir=terraform validate
+
+  # Every push really deploys the site to 8 containers and verifies it,
+  # including a second run that must change nothing (idempotency).
+  integration:
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: ansible-galaxy collection install -r ansible/requirements.yml
+      - name: Start 8 containers + load balancer
+        run: docker compose -f local-lab/docker-compose.yml up -d
+      - name: Deploy
+        working-directory: ansible
+        run: ansible-playbook -i inventories/local site.yml
+      - name: Second run must report changed=0
+        working-directory: ansible
+        run: |
+          ansible-playbook -i inventories/local site.yml | tee second-run.log
+          if grep -E "changed=[1-9]" second-run.log; then
+            echo "::error::Playbook is not idempotent"; exit 1
+          fi
+      - name: Verify every server and the load balancer
+        working-directory: ansible
+        run: ansible-playbook -i inventories/local verify.yml -e lb_url=http://localhost:8080
