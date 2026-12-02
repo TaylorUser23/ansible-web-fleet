@@ -115,3 +115,39 @@ resource "aws_vpc_security_group_egress_rule" "web_all" {
   ip_protocol       = "-1"
   cidr_ipv4         = "0.0.0.0/0"
 }
+
+# ---------------------------------------------------------------- servers
+
+resource "aws_key_pair" "ansible" {
+  key_name   = "${var.project_name}-key"
+  public_key = file(pathexpand(var.ssh_public_key_path))
+}
+
+resource "aws_instance" "web" {
+  count = var.instance_count
+
+  ami                    = data.aws_ssm_parameter.al2023.value
+  instance_type          = var.instance_type
+  subnet_id              = aws_subnet.public[count.index % length(aws_subnet.public)].id
+  vpc_security_group_ids = [aws_security_group.web.id]
+  key_name               = aws_key_pair.ansible.key_name
+
+  # IMDSv2 only: blocks the classic SSRF-to-metadata credential theft path.
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
+  }
+
+  root_block_device {
+    volume_type = "gp3"
+    volume_size = 8
+    encrypted   = true
+  }
+
+  # Name and Role are what Ansible's dynamic inventory uses
+  # for hostnames (web-01 ... web-08) and grouping.
+  tags = {
+    Name = format("web-%02d", count.index + 1)
+    Role = "web"
+  }
+}
