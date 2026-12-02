@@ -1,4 +1,5 @@
-# Free local stand-in for a server fleet: 8 bare Ubuntu "servers".
+# Free local stand-in for the AWS fleet: 8 bare Ubuntu "servers" and an nginx
+# load balancer in front of them (playing the part of the ALB).
 # The web containers start empty; Ansible installs and configures everything.
 
 x-web: &web
@@ -15,3 +16,11 @@ services:
   web-06: { <<: *web, container_name: web-06, hostname: web-06, ports: ["8086:80"] }
   web-07: { <<: *web, container_name: web-07, hostname: web-07, ports: ["8087:80"] }
   web-08: { <<: *web, container_name: web-08, hostname: web-08, ports: ["8088:80"] }
+
+  lb:
+    image: nginx:alpine
+    container_name: fleet-lb
+    ports: ["8080:80"]
+    volumes:
+      - ./lb.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [web-01, web-02, web-03, web-04, web-05, web-06, web-07, web-08]
