@@ -49,3 +49,38 @@
     owner: root
     group: root
     mode: "0644"
+
+- name: Start nginx and enable it at boot
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+  when: webserver_use_systemd | bool
+
+# Without systemd there's no service manager to ask, so check the process
+# directly. (A pid file alone isn't proof: the package can leave an empty one.)
+- name: Check whether nginx is running (no systemd)
+  ansible.builtin.shell: test -s /run/nginx.pid && kill -0 "$(cat /run/nginx.pid)"
+  register: webserver_nginx_running
+  changed_when: false
+  failed_when: false
+  when: not (webserver_use_systemd | bool)
+
+- name: Start nginx (no systemd)
+  ansible.builtin.command: nginx
+  changed_when: true
+  when:
+    - not (webserver_use_systemd | bool)
+    - webserver_nginx_running.rc != 0
+
+- name: Apply any config change now, not at the end of the play
+  ansible.builtin.meta: flush_handlers
+
+- name: Confirm this server answers on /health before moving on
+  ansible.builtin.uri:
+    url: http://127.0.0.1/health
+    status_code: 200
+  register: webserver_health
+  until: webserver_health.status == 200
+  retries: 5
+  delay: 2
