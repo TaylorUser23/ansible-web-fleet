@@ -1,0 +1,17 @@
+# Free local stand-in for a server fleet: 8 bare Ubuntu "servers".
+# The web containers start empty; Ansible installs and configures everything.
+
+x-web: &web
+  image: ubuntu:24.04
+  command: ["sleep", "infinity"]
+  init: true
+
+services:
+  web-01: { <<: *web, container_name: web-01, hostname: web-01, ports: ["8081:80"] }
+  web-02: { <<: *web, container_name: web-02, hostname: web-02, ports: ["8082:80"] }
+  web-03: { <<: *web, container_name: web-03, hostname: web-03, ports: ["8083:80"] }
+  web-04: { <<: *web, container_name: web-04, hostname: web-04, ports: ["8084:80"] }
+  web-05: { <<: *web, container_name: web-05, hostname: web-05, ports: ["8085:80"] }
+  web-06: { <<: *web, container_name: web-06, hostname: web-06, ports: ["8086:80"] }
+  web-07: { <<: *web, container_name: web-07, hostname: web-07, ports: ["8087:80"] }
+  web-08: { <<: *web, container_name: web-08, hostname: web-08, ports: ["8088:80"] }
