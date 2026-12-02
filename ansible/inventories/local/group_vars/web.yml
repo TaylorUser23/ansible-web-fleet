@@ -1,0 +1,12 @@
+---
+# Talk to containers through the Docker CLI instead of SSH
+ansible_connection: community.docker.docker
+ansible_python_interpreter: /usr/bin/python3
+# Already root inside the containers, and they have no sudo
+ansible_become: false
+
+webserver_environment: local-lab
+# Containers don't run systemd, so the role starts nginx directly
+webserver_use_systemd: false
+# Base container images ship without Python; install it with a raw command first
+bootstrap_python: true
