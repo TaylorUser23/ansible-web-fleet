@@ -19,3 +19,29 @@
           - version.json.release == webserver_release
         fail_msg: "{{ inventory_hostname }} is serving {{ version.json.release }}, expected {{ webserver_release }}"
         success_msg: "{{ inventory_hostname }} OK ({{ version.json.release }})"
+
+- name: Show the load balancer spreading traffic across the fleet
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    request_count: 24
+  tasks:
+    - name: Send requests through the load balancer
+      ansible.builtin.uri:
+        url: "{{ lb_url }}/version.json"
+        return_content: true
+      loop: "{{ range(request_count) | list }}"
+      loop_control:
+        label: "request {{ item + 1 }}"
+      register: lb_hits
+      when: lb_url is defined
+
+    - name: Count which servers answered
+      ansible.builtin.debug:
+        msg:
+          - "{{ request_count }} requests answered by {{ hits | unique | length }} different servers"
+          - "{{ dict(hits | community.general.counter | dictsort) }}"
+      vars:
+        hits: "{{ lb_hits.results | map(attribute='json.host') | list }}"
+      when: lb_url is defined
